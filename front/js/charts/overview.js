@@ -152,8 +152,6 @@ export function story() {
   }
 
   // Q2: change over time
-  const last = DB.meta[DB.days - 1];
-  const partLastYr = last.m < 11;
   const ys = {};
   const ms = Array(12).fill(0);
   const mn = Array(12).fill(0);
@@ -170,26 +168,40 @@ export function story() {
     if (!monthly.has(k)) monthly.set(k, [0, 0]);
     monthly.get(k)[0] += x * o;
     monthly.get(k)[1] += o;
-    if (!partLastYr || m.m <= last.m) {
-      if (!ys[m.y]) ys[m.y] = [0, 0];
-      ys[m.y][0] += x * o;
-      ys[m.y][1] += o;
-    }
+    if (!ys[m.y]) ys[m.y] = [];
+    if (!ys[m.y][m.m]) ys[m.y][m.m] = [0, 0];
+    ys[m.y][m.m][0] += x * o;
+    ys[m.y][m.m][1] += o;
   }
   const yk = Object.keys(ys).sort();
   const mv = ms.map((t, i) => (mn[i] ? [i, t / mn[i]] : null)).filter(Boolean);
   if (mv.length) {
     const worst = mv.reduce((a, b) => (b[1] > a[1] ? b : a));
-    if (yk.length > 1) {
-      const a0 = ys[yk[0]][0] / ys[yk[0]][1];
-      const a1 = ys[yk[yk.length - 1]][0] / ys[yk[yk.length - 1]][1];
+    // Compare first and last year over the months both of them have, never Dec against Jan–Mar
+    const y0 = yk[0];
+    const y1 = yk[yk.length - 1];
+    const same = yk.length > 1 ? MNAME.map((_, i) => i).filter((i) => ys[y0][i] && ys[y1][i]) : [];
+    if (same.length) {
+      const yearAvg = (y) => same.reduce((t, i) => t + ys[y][i][0], 0) / same.reduce((t, i) => t + ys[y][i][1], 0);
+      const a0 = yearAvg(y0);
+      const a1 = yearAvg(y1);
       const pct = (a1 / a0) * 100 - 100;
+      const end = same[same.length - 1];
+      const span =
+        same.length === 1
+          ? MNAME[end]
+          : end - same[0] === same.length - 1
+            ? `${MNAME[same[0]]}–${MNAME[end]}`
+            : `${same.length} matching months`;
       $('#q2a').innerHTML =
-        `Yearly average went from <b>${f1(a0)}</b> in ${yk[0]} to <b>${f1(a1)}</b> in ${yk[yk.length - 1]} ` +
-        `(<b>${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%</b>). The worst month is <b>${MNAME[worst[0]]}</b>.`;
-    } else {
+        `${same.length < 12 ? `Average for ${span}` : 'Yearly average'} went from <b>${f1(a0)}</b> in ${y0} to <b>${f1(a1)}</b> in ${y1} ` +
+        `(<b>${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%</b>).` +
+        (mv.length > 1 ? ` The worst month is <b>${MNAME[worst[0]]}</b>.` : '');
+    } else if (mv.length > 1) {
       const best = mv.reduce((a, b) => (b[1] < a[1] ? b : a));
       $('#q2a').innerHTML = `Worst month is <b>${MNAME[worst[0]]}</b> (${f1(worst[1])}); cleanest is <b>${MNAME[best[0]]}</b> (${f1(best[1])}).`;
+    } else {
+      $('#q2a').innerHTML = `Only <b>${MNAME[worst[0]]}</b> is selected (average ${f1(worst[1])} µg/m³). Widen the period to see whether it is getting worse.`;
     }
     $('#q2c').innerHTML = miniLine([...monthly.values()].map((b) => (b[1] ? b[0] / b[1] : NaN)), CONFIG.WHO);
   } else {
