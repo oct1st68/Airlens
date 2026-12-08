@@ -156,12 +156,14 @@ export function story() {
   const ms = Array(12).fill(0);
   const mn = Array(12).fill(0);
   const monthly = new Map();
+  const daily = [];
   for (let d = S.r[0]; d <= S.r[1]; d++) {
     if (!inc(d)) continue;
     const x = DB.P[c][d];
     if (x !== x) continue;
     const m = DB.meta[d];
     const o = DB.O[c][d] || 24;
+    daily.push(x);
     ms[m.m] += x * o;
     mn[m.m] += o;
     const k = m.date.slice(0, 7);
@@ -201,9 +203,11 @@ export function story() {
       const best = mv.reduce((a, b) => (b[1] < a[1] ? b : a));
       $('#q2a').innerHTML = `Worst month is <b>${MNAME[worst[0]]}</b> (${f1(worst[1])}); cleanest is <b>${MNAME[best[0]]}</b> (${f1(best[1])}).`;
     } else {
-      $('#q2a').innerHTML = `Only <b>${MNAME[worst[0]]}</b> is selected (average ${f1(worst[1])} µg/m³). Widen the period to see whether it is getting worse.`;
+      $('#q2a').innerHTML = `Only <b>${MNAME[worst[0]]}</b> is selected (average ${f1(worst[1])} µg/m³); the line shows each day. Widen the period to see whether it is getting worse.`;
     }
-    $('#q2c').innerHTML = miniLine([...monthly.values()].map((b) => (b[1] ? b[0] / b[1] : NaN)), CONFIG.WHO);
+    // One calendar month would be a single point, so plot its days instead
+    const line = monthly.size > 1 ? [...monthly.values()].map((b) => (b[1] ? b[0] / b[1] : NaN)) : daily;
+    $('#q2c').innerHTML = miniLine(line, CONFIG.WHO);
   } else {
     $('#q2a').textContent = 'No data for this selection.';
     $('#q2c').innerHTML = '';
