@@ -86,22 +86,6 @@ function trendMarkup(m, ser, mx, grow, opts = {}) {
   const Y = (v) => TH - TB - (v / mx) * (TH - TB - 14);
 
   let st = '';
-  const i2025Start = G.findIndex(([k]) => k.startsWith('2025'));
-  let i2025End = -1;
-  for (let i = G.length - 1; i >= 0; i--) {
-    if (G[i][0].startsWith('2025')) {
-      i2025End = i;
-      break;
-    }
-  }
-  if (i2025Start !== -1 && i2025End >= i2025Start) {
-    const bx = X(i2025Start) - (G.length > 1 ? 3 : 18);
-    const bw = Math.max(24, X(i2025End) - X(i2025Start) + (G.length > 1 ? 6 : 36));
-    const bandTxt = bw < 115 ? '2025*' : '2025: check for model shift';
-    st += `<rect x="${bx}" y="12" width="${bw}" height="${TH - TB - 12}" fill="var(--surface-alt)" opacity="0.78"/>`;
-    st += `<text x="${bx + bw / 2}" y="${TH - TB - 5}" text-anchor="middle" style="font-size:9px;fill:var(--muted)">${bandTxt}</text>`;
-  }
-
   [15, 35, 55].forEach((t) => {
     if (!S.thr.has(t)) return;
     const y = Y(t);
@@ -110,9 +94,19 @@ function trendMarkup(m, ser, mx, grow, opts = {}) {
     st += `<text x="${TL - 5}" y="${y + 3.5}" text-anchor="end" style="font-size:9.5px">${lbl}</text>`;
   });
 
-  const tickIdx = G.length === 1 ? [0] : [0, Math.floor((G.length - 1) / 2), G.length - 1];
-  tickIdx.forEach((i, j) => {
-    const anchor = G.length === 1 ? 'middle' : j === 0 ? 'start' : j === 2 ? 'end' : 'middle';
+  // Few points: label each one. Otherwise every point where a new year starts,
+  // plus the two ends when they are far enough from those labels.
+  const last = G.length - 1;
+  let tickIdx = G.map((_, i) => i);
+  if (G.length > 6) {
+    tickIdx = tickIdx.filter((i) => i > 0 && G[i][0].slice(0, 4) !== G[i - 1][0].slice(0, 4));
+    if (!tickIdx.length) tickIdx = [Math.floor(last / 2)];
+    [0, last].forEach((i) => {
+      if (tickIdx.every((t) => Math.abs(X(i) - X(t)) >= 70)) tickIdx.push(i);
+    });
+  }
+  tickIdx.forEach((i) => {
+    const anchor = G.length === 1 ? 'middle' : i === 0 ? 'start' : i === G.length - 1 ? 'end' : 'middle';
     st += `<text x="${X(i)}" y="${TH - 6}" text-anchor="${anchor}" style="font-size:10px">${G[i][0]}</text>`;
   });
 
