@@ -62,7 +62,7 @@ export const CONFIG = {
     { name: 'Quang Ninh', ma: 3, lat: 20.9517, lon: 107.08 },
     { name: 'Bac Ninh', ma: 2, lat: 21.1861, lon: 106.0763 },
   ],
-  COMPARE: ['Hanoi', 'Ho Chi Minh City', 'Da Nang', 'Hai Phong'],
+  COMPARE: ['Hanoi', 'Hai Phong', 'Da Nang', 'Ho Chi Minh City', 'Can Tho', 'Hue', 'Dong Nai', 'Quang Ninh', 'Bac Ninh'],
   ALL_VARS: [
     ['PM2.5', 'pm2_5', 'air'],
     ['PM10', 'pm10', 'air'],
